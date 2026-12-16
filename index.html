@@ -84,15 +84,27 @@
   </div>
 </section>
 
-    <section class="section" id="wallet">
-      <div class="card">
-        <h2 data-i18n="walletTitle">👛 Wallet</h2>
-        <div class="rowline"><span data-i18n="demoBalance">Amafaranga yo muri demo</span><strong>5.000 Frw</strong></div>
-        <p class="subtle" data-i18n="walletIntro">Kwinjiza no kubikuza amafaranga ntibihujwe na serivisi yo kwishyurana muri iyi verisiyo.</p>
-        <button class="btn-secondary" type="button" id="walletInfo" data-i18n="walletInfoBtn">Reba amakuru</button>
-        <div class="result" id="walletResult" role="status"></div>
-      </div>
-    </section>
+    
+<section class="section" id="wallet">
+  <div class="card">
+    <h2>👛 NEXUS CAPITAL WALLET</h2>
+
+    <div class="rowline">
+      <span>Balance yanjye</span>
+      <strong id="nca-wallet-balance">0 Frw</strong>
+    </div>
+
+    <p id="nca-wallet-status" class="notice">
+      Turimo kugenzura Wallet yawe...
+    </p>
+
+    <button class="btn-primary"
+      type="button" id="nca-wallet-refresh">
+      Kuvugurura Balance
+    </button>
+  </div>
+</section>
+
 
  <section class="section" id="referral">
   <div class="card">
@@ -934,6 +946,72 @@ panel.textContent = '';
       "'": '&#39;'
     })[char]);
   }
+})();
+</script>
+
+<script>
+(() => {
+  const sb = window.nexusSupabase;
+
+  const balanceElement =
+    document.getElementById('nca-wallet-balance');
+
+  const statusElement =
+    document.getElementById('nca-wallet-status');
+
+  const refreshButton =
+    document.getElementById('nca-wallet-refresh');
+
+  if (!sb || !balanceElement || !statusElement || !refreshButton) {
+    console.error('NEXUS Wallet: elements cyangwa Supabase ntibyabonetse.');
+    return;
+  }
+
+  function formatMoney(amount) {
+    return new Intl.NumberFormat('rw-RW').format(amount) + ' Frw';
+  }
+
+  async function loadWalletBalance() {
+    refreshButton.disabled = true;
+    statusElement.textContent = 'Turimo kuvugurura Balance...';
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await sb.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (!sessionData.session) {
+        balanceElement.textContent = '0 Frw';
+        statusElement.textContent =
+          'Banza winjire muri konti yawe kugira ngo ubone Wallet.';
+        return;
+      }
+
+      const { data, error } =
+        await sb.rpc('get_my_wallet_balance');
+
+      if (error) throw error;
+
+      balanceElement.textContent = formatMoney(Number(data || 0));
+      statusElement.textContent =
+        'Balance yawe ivuguruwe neza.';
+    } catch (error) {
+      console.error('Wallet error:', error);
+      statusElement.textContent =
+        'Ntibyashobotse kubona Balance. ' + error.message;
+    } finally {
+      refreshButton.disabled = false;
+    }
+  }
+
+  refreshButton.addEventListener('click', loadWalletBalance);
+
+  sb.auth.onAuthStateChange(() => {
+    loadWalletBalance();
+  });
+
+  loadWalletBalance();
 })();
 </script>
  
