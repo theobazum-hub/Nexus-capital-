@@ -1045,5 +1045,114 @@ panel.textContent = '';
 })();
 </script>
  
+<script>
+(() => {
+  const sb = window.nexusSupabase;
+
+  const status = document.getElementById('nca-admin-status');
+  const content = document.getElementById('nca-admin-content');
+  const list = document.getElementById('nca-admin-transactions');
+  const refresh = document.getElementById('nca-admin-refresh');
+
+  if (!sb || !status || !content || !list || !refresh) {
+    console.error('NEXUS ADMIN: Hari igice kitabonetse.');
+    return;
+  }
+
+  function showStatus(message) {
+    status.textContent = message;
+  }
+
+  async function loadAdminDashboard() {
+    refresh.disabled = true;
+    content.hidden = true;
+    showStatus('Turimo kugenzura uburenganzira bwa Admin...');
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await sb.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (!sessionData.session) {
+        showStatus('Banza winjire muri konti yawe.');
+        return;
+      }
+
+      const { data: isAdmin, error: adminError } =
+        await sb.rpc('is_wallet_admin');
+
+      if (adminError) throw adminError;
+
+      if (isAdmin !== true) {
+        showStatus('Nta burenganzira bwa Admin ufite.');
+        return;
+      }
+
+      content.hidden = false;
+      showStatus('Winjiye muri Admin Dashboard neza.');
+
+      list.textContent = 'Turimo gushaka transactions...';
+
+      const { data, error } =
+        await sb.rpc('admin_get_wallet_transactions');
+
+      if (error) throw error;
+
+      list.replaceChildren();
+
+      if (!data || data.length === 0) {
+        list.textContent = 'Nta transactions ziraboneka.';
+        return;
+      }
+
+      data.forEach((item) => {
+        const card = document.createElement('div');
+
+        card.style.cssText =
+          'padding:12px;margin-top:12px;border:1px solid #ccc;' +
+          'border-radius:10px;overflow-wrap:anywhere;';
+
+        const title = document.createElement('h4');
+        title.textContent =
+          item.transaction_type + ' - ' + item.amount + ' Frw';
+
+        const user = document.createElement('p');
+        user.textContent = 'User ID: ' + item.user_id;
+
+        const state = document.createElement('p');
+        state.textContent = 'Status: ' + item.status;
+
+        const provider = document.createElement('p');
+        provider.textContent =
+          'Provider: ' + (item.provider || 'Ntabwo yashyizweho');
+
+        const date = document.createElement('p');
+        date.textContent =
+          'Itariki: ' +
+          new Date(item.created_at).toLocaleString('rw-RW');
+
+        card.append(title, user, state, provider, date);
+        list.appendChild(card);
+      });
+
+    } catch (error) {
+      console.error('NEXUS ADMIN ERROR:', error);
+      showStatus('Habaye ikibazo: ' + error.message);
+    } finally {
+      refresh.disabled = false;
+    }
+  }
+
+  refresh.addEventListener('click', loadAdminDashboard);
+
+  sb.auth.onAuthStateChange(() => {
+    setTimeout(loadAdminDashboard, 0);
+  });
+
+  loadAdminDashboard();
+})();
+</script>
+
 </body>
 </html>
