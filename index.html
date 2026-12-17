@@ -1072,7 +1072,8 @@ panel.textContent = '';
     status.textContent = message;
   }
 
-  async function loadAdminDashboard() {    adminNav.hidden = true;
+  async function loadAdminDashboard() {
+    adminNav.hidden = true;
     refresh.disabled = true;
     content.hidden = true;
     showStatus('Turimo kugenzura uburenganzira bwa Admin...');
@@ -1088,7 +1089,7 @@ panel.textContent = '';
         return;
       }
 
-      const { data: isAdmin, error: adminError } =
+           const { data: isAdmin, error: adminError } =
         await sb.rpc('is_wallet_admin');
 
       if (adminError) throw adminError;
@@ -1098,6 +1099,7 @@ panel.textContent = '';
         return;
       }
 
+      adminNav.hidden = false;
       content.hidden = false;
       showStatus('Winjiye muri Admin Dashboard neza.');
 
