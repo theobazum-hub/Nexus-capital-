@@ -260,11 +260,18 @@
 
    
 
-    document.getElementById("walletInfo").addEventListener("click", () => {
-      const res = document.getElementById("walletResult");
+    const walletInfoButton = document.getElementById("walletInfo");
+
+if (walletInfoButton) {
+  walletInfoButton.addEventListener("click", () => {
+    const res = document.getElementById("walletResult");
+
+    if (res) {
       res.style.display = "block";
       res.textContent = t("walletMessage");
-    });
+    }
+  });
+}
    
     document.getElementById("runCalc").addEventListener("click", () => {
       const principal = Number(document.getElementById("calcPrincipal").value);
@@ -1046,8 +1053,15 @@ panel.textContent = '';
 
   refreshButton.addEventListener('click', loadWalletBalance);
 
-  sb.auth.onAuthStateChange(() => {
-    loadWalletBalance();
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'SIGNED_IN' ||
+        event === 'SIGNED_OUT' ||
+        event === 'TOKEN_REFRESHED' ||
+        event === 'USER_UPDATED') {
+      setTimeout(() => {
+        loadWalletBalance();
+      }, 0);
+    }
   });
 
   loadWalletBalance();
