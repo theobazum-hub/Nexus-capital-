@@ -1070,6 +1070,8 @@ panel.textContent = '';
  
 <script>
 (() => {
+  
+(function () {
   const sb = window.nexusSupabase;
 
   const status = document.getElementById('nca-admin-status');
@@ -1077,6 +1079,7 @@ panel.textContent = '';
   const list = document.getElementById('nca-admin-transactions');
   const refresh = document.getElementById('nca-admin-refresh');
   const adminNav = document.getElementById('nca-admin-nav');
+
   if (!sb || !status || !content || !list || !refresh || !adminNav) {
     console.error('NEXUS ADMIN: Hari igice kitabonetse.');
     return;
@@ -1086,10 +1089,11 @@ panel.textContent = '';
     status.textContent = message;
   }
 
-  const adminNav {
+  async function loadAdminDashboard() {
     adminNav.hidden = true;
     refresh.disabled = true;
     content.hidden = true;
+
     showStatus('Turimo kugenzura uburenganzira bwa Admin...');
 
     try {
@@ -1103,7 +1107,7 @@ panel.textContent = '';
         return;
       }
 
-           const { data: isAdmin, error: adminError } =
+      const { data: isAdmin, error: adminError } =
         await sb.rpc('is_wallet_admin');
 
       if (adminError) throw adminError;
@@ -1115,8 +1119,8 @@ panel.textContent = '';
 
       adminNav.hidden = false;
       content.hidden = false;
-      showStatus('Winjiye muri Admin Dashboard neza.');
 
+      showStatus('Winjiye muri Admin Dashboard neza.');
       list.textContent = 'Turimo gushaka transactions...';
 
       const { data, error } =
@@ -1177,7 +1181,6 @@ panel.textContent = '';
 
   loadAdminDashboard();
 })();
-</script>
 
 </body>
 </html>
