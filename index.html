@@ -1050,160 +1050,284 @@ panel.textContent = '';
 
 <script>
 (() => {
-  const sb = window.nexusSupabase;
+  
+const sb = window.nexusSupabase;
 
-  const balanceElement =
-    document.getElementById('nca-wallet-balance');
+const balanceElement =
+  document.getElementById('nca-wallet-balance');
 
-  const statusElement =
-    document.getElementById('nca-wallet-status');
+const statusElement =
+  document.getElementById('nca-wallet-status');
 
-  const refreshButton =
-    document.getElementById('nca-wallet-refresh');
+const refreshButton =
+  document.getElementById('nca-wallet-refresh');
 
-  if (!sb || !balanceElement || !statusElement || !refreshButton) {
-    console.error('NEXUS Wallet: elements cyangwa Supabase ntibyabonetse.');
-    return;
-  }
+const historyElement =
+  document.getElementById('nca-wallet-history');
 
-  function formatMoney(amount) {
-    return new Intl.NumberFormat('rw-RW').format(amount) + ' Frw';
-  }
+if (!sb || !balanceElement || !statusElement || !refreshButton) {
+  console.error('NEXUS Wallet: elements cyangwa Supabase ntibyabonetse.');
+  return;
+}
 
-  async function loadWalletBalance() {
-    refreshButton.disabled = true;
-    statusElement.textContent = 'Turimo kuvugurura Balance...';
+function formatMoney(amount) {
+  return new Intl.NumberFormat('rw-RW').format(amount) + ' Frw';
+}
 
-    try {
-      const { data: sessionData, error: sessionError } =
-        await sb.auth.getSession();
+function getStatusLabel(status) {
+  const labels = {
+    pending: 'Itegereje kwemezwa',
+    approved: 'Yemejwe',
+    completed: 'Yarangiye',
+    rejected: 'Yanzwe',
+    failed: 'Byanze'
+  };
 
-      if (sessionError) throw sessionError;
+  return labels[status] || status;
+}
 
-      if (!sessionData.session) {
-        balanceElement.textContent = '0 Frw';
-        statusElement.textContent =
-          'Banza winjire muri konti yawe kugira ngo ubone Wallet.';
-        return;
-      }
+function getTypeLabel(type) {
+  const labels = {
+    deposit: '📥 Deposit',
+    withdrawal: '📤 Withdrawal',
+    referral_reward: '🎁 Inyungu y’inshuti',
+    adjustment: '⚙️ Ihindurwa rya konti'
+  };
 
-      const { data, error } =
-        await sb.rpc('get_my_wallet_balance');
+  return labels[type] || type;
+}
 
-      if (error) throw error;
+async function loadWalletBalance() {
+  refreshButton.disabled = true;
+  statusElement.textContent = 'Turimo kuvugurura Balance...';
 
-      balanceElement.textContent = formatMoney(Number(data || 0));
+  try {
+    const { data: sessionData, error: sessionError } =
+      await sb.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      balanceElement.textContent = '0 Frw';
       statusElement.textContent =
-        'Balance yawe ivuguruwe neza.';
-    } catch (error) {
-      console.error('Wallet error:', error);
-      statusElement.textContent =
-        'Ntibyashobotse kubona Balance. ' + error.message;
-    } finally {
-      refreshButton.disabled = false;
-    }
-  }
-
-  refreshButton.addEventListener('click', loadWalletBalance);
-
-  const depositButton = document.getElementById('nca-wallet-deposit');
-  const withdrawButton = document.getElementById('nca-wallet-withdraw');
-  const requestStatus = document.getElementById('nca-wallet-request-status');
-
-  async function submitWalletRequest(type) {
-    const isDeposit = type === 'deposit';
-
-    const amountInput = document.getElementById(
-      isDeposit ? 'nca-wallet-deposit-amount' : 'nca-wallet-withdraw-amount'
-    );
-
-    const providerInput = document.getElementById(
-      isDeposit ? 'nca-wallet-deposit-provider' : 'nca-wallet-withdraw-provider'
-    );
-
-    const amount = Number(amountInput.value);
-    const provider = providerInput.value;
-
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      requestStatus.textContent =
-        'Andika amafaranga arengeje zero, atari decimal.';
+        'Banza winjire muri konti yawe kugira ngo ubone Wallet.';
       return;
     }
 
-    if (type === 'withdrawal') {
-      const phone = document.getElementById('nca-wallet-phone').value.trim();
+    const { data, error } =
+      await sb.rpc('get_my_wallet_balance');
 
-      if (!/^07[2389]\d{7}$/.test(phone)) {
-        requestStatus.textContent =
-          'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
-        return;
-      }
+    if (error) throw error;
+
+    balanceElement.textContent = formatMoney(Number(data || 0));
+    statusElement.textContent = 'Balance yawe ivuguruye neza.';
+
+  } catch (error) {
+    console.error('Wallet error:', error);
+    statusElement.textContent =
+      'Ntibyashobotse kubona Balance. ' + error.message;
+  } finally {
+    refreshButton.disabled = false;
+  }
+}
+
+async function loadWalletHistory() {
+  if (!historyElement) return;
+
+  historyElement.textContent = 'Turimo gushaka amateka ya Wallet...';
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await sb.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      historyElement.textContent =
+        'Banza winjire muri konti yawe.';
+      return;
     }
 
-    const button = isDeposit ? depositButton : withdrawButton;
-    button.disabled = true;
-    requestStatus.textContent = 'Turimo kohereza request...';
+    const { data, error } =
+      await sb.rpc('get_my_wallet_transactions');
 
-    try {
-      const { data: sessionData, error: sessionError } =
-        await sb.auth.getSession();
+    if (error) throw error;
 
-      if (sessionError) throw sessionError;
+    historyElement.replaceChildren();
 
-      if (!sessionData.session) {
-        throw new Error('Banza winjire muri konti yawe.');
-      }
+    if (!data || data.length === 0) {
+      historyElement.textContent = 'Nta mateka arahari.';
+      return;
+    }
 
-      const { data, error } = await sb.rpc(
-        'request_wallet_transaction',
-        {
-          p_amount: amount,
-          p_transaction_type: type,
-          p_provider: provider
-        }
-      );
+    data.forEach((item) => {
+      const card = document.createElement('div');
 
-      if (error) throw error;
+      card.style.cssText =
+        'padding:12px;margin-top:12px;' +
+        'border:1px solid #ccc;border-radius:10px;' +
+        'overflow-wrap:anywhere;';
 
+      const title = document.createElement('h4');
+      title.textContent = getTypeLabel(item.transaction_type);
+
+      const amount = document.createElement('p');
+      amount.textContent =
+        'Amafaranga: ' + formatMoney(Number(item.amount));
+
+      const provider = document.createElement('p');
+      provider.textContent =
+        'Uburyo: ' + (item.provider || 'Ntabwo bwashyizweho');
+
+      const state = document.createElement('p');
+      state.textContent =
+        'Status: ' + getStatusLabel(item.status);
+
+      const date = document.createElement('p');
+      date.textContent =
+        'Itariki: ' +
+        new Date(item.created_at).toLocaleString('rw-RW');
+
+      card.append(title, amount, provider, state, date);
+
+      historyElement.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error('Wallet History error:', error);
+    historyElement.textContent =
+      'Ntibyashobotse kubona amateka: ' + error.message;
+  }
+}
+
+async function refreshWallet() {
+  await Promise.all([
+    loadWalletBalance(),
+    loadWalletHistory()
+  ]);
+}
+
+refreshButton.addEventListener('click', refreshWallet);
+
+const depositButton =
+  document.getElementById('nca-wallet-deposit');
+
+const withdrawButton =
+  document.getElementById('nca-wallet-withdraw');
+
+const requestStatus =
+  document.getElementById('nca-wallet-request-status');
+
+async function submitWalletRequest(type) {
+  const isDeposit = type === 'deposit';
+
+  const amountInput = document.getElementById(
+    isDeposit
+      ? 'nca-wallet-deposit-amount'
+      : 'nca-wallet-withdraw-amount'
+  );
+
+  const providerInput = document.getElementById(
+    isDeposit
+      ? 'nca-wallet-deposit-provider'
+      : 'nca-wallet-withdraw-provider'
+  );
+
+  if (!amountInput || !providerInput || !requestStatus) return;
+
+  const amount = Number(amountInput.value);
+  const provider = providerInput.value;
+
+  if (!Number.isSafeInteger(amount) || amount <= 0) {
+    requestStatus.textContent =
+      'Andika amafaranga arengeje zero, atari decimal.';
+    return;
+  }
+
+  if (type === 'withdrawal') {
+    const phone = document.getElementById('nca-wallet-phone');
+
+    if (!phone || !/^07[2389]\d{7}$/.test(phone.value.trim())) {
       requestStatus.textContent =
-        'Request yawe yakiriwe neza. ID: ' + data +
-        '. Itegereje kwemezwa na Admin.';
-
-      amountInput.value = '';
-
-      await loadWalletBalance();
-
-    } catch (error) {
-      console.error('Wallet request error:', error);
-      requestStatus.textContent =
-        'Request ntiyoherejwe: ' + error.message;
-    } finally {
-      button.disabled = false;
+        'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
+      return;
     }
   }
 
+  const button = isDeposit ? depositButton : withdrawButton;
+
+  if (!button) return;
+
+  button.disabled = true;
+  requestStatus.textContent = 'Turimo kohereza request...';
+
+  try {
+    const { data: sessionData, error: sessionError } =
+      await sb.auth.getSession();
+
+    if (sessionError) throw sessionError;
+
+    if (!sessionData.session) {
+      throw new Error('Banza winjire muri konti yawe.');
+    }
+
+    const { data, error } = await sb.rpc(
+      'request_wallet_transaction',
+      {
+        p_amount: amount,
+        p_transaction_type: type,
+        p_provider: provider
+      }
+    );
+
+    if (error) throw error;
+
+    requestStatus.textContent =
+      'Request yawe yakiriwe neza. ID: ' + data +
+      '. Itegereje kwemezwa na Admin.';
+
+    amountInput.value = '';
+
+    await refreshWallet();
+
+  } catch (error) {
+    console.error('Wallet request error:', error);
+
+    requestStatus.textContent =
+      'Request ntiyoherejwe: ' + error.message;
+
+  } finally {
+    button.disabled = false;
+  }
+}
+
+if (depositButton) {
   depositButton.addEventListener('click', () => {
     submitWalletRequest('deposit');
   });
+}
 
+if (withdrawButton) {
   withdrawButton.addEventListener('click', () => {
     submitWalletRequest('withdrawal');
   });
+}
 
-  sb.auth.onAuthStateChange((event, session) => {
-    if (event === 'SIGNED_IN' ||
-        event === 'SIGNED_OUT' ||
-        event === 'TOKEN_REFRESHED' ||
-        event === 'USER_UPDATED') {
-      setTimeout(() => {
-        loadWalletBalance();
-      }, 0);
-    }
-  });
+sb.auth.onAuthStateChange((event) => {
+  if (
+    event === 'SIGNED_IN' ||
+    event === 'SIGNED_OUT' ||
+    event === 'TOKEN_REFRESHED' ||
+    event === 'USER_UPDATED'
+  ) {
+    setTimeout(refreshWallet, 0);
+  }
+});
 
-  loadWalletBalance();
+refreshWallet();
 })();
 </script>
+
  
 <script>
 (() => {
