@@ -1070,8 +1070,6 @@ panel.textContent = '';
  
 <script>
 (() => {
-  
-(function () {
   const sb = window.nexusSupabase;
 
   const status = document.getElementById('nca-admin-status');
@@ -1179,8 +1177,9 @@ panel.textContent = '';
     setTimeout(loadAdminDashboard, 0);
   });
 
-  loadAdminDashboard();
+   loadAdminDashboard();
 })();
+</script>
 
 </body>
 </html>
