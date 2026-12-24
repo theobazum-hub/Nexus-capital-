@@ -1207,114 +1207,175 @@ panel.textContent = '';
  
 <script>
 (() => {
-  const sb = window.nexusSupabase;
+ 
+const sb = window.nexusSupabase;
 
-  const status = document.getElementById('nca-admin-status');
-  const content = document.getElementById('nca-admin-content');
-  const list = document.getElementById('nca-admin-transactions');
-  const refresh = document.getElementById('nca-admin-refresh');
-  const adminNav = document.getElementById('nca-admin-nav');
+const status = document.getElementById('nca-admin-status');
+const content = document.getElementById('nca-admin-content');
+const list = document.getElementById('nca-admin-transactions');
+const refresh = document.getElementById('nca-admin-refresh');
+const adminNav = document.getElementById('nca-admin-nav');
 
-  if (!sb || !status || !content || !list || !refresh || !adminNav) {
-    console.error('NEXUS ADMIN: Hari igice kitabonetse.');
-    return;
+if (!sb || !status || !content || !list || !refresh || !adminNav) {
+  console.error('NEXUS ADMIN: Hari igice kitabonetse.');
+  return;
+}
+
+function showStatus(message) {
+  status.textContent = message;
+}
+
+async function updateTransaction(id, newStatus, button) {
+  const messages = {
+    approved: 'Urashaka kwemeza iyi request?',
+    rejected: 'Urashaka kwanga iyi request?',
+    completed: 'Wagenzuye ko amafaranga yageze cyangwa yishyuwe koko?'
+  };
+
+  if (!window.confirm(messages[newStatus])) return;
+
+  button.disabled = true;
+
+  try {
+    const { data, error } = await sb.rpc(
+      'admin_update_wallet_transaction_status',
+      {
+        p_transaction_id: id,
+        p_new_status: newStatus
+      }
+    );
+
+    if (error) throw error;
+
+    showStatus(data || 'Transaction yahinduwe neza.');
+    await loadAdminDashboard();
+
+  } catch (error) {
+    console.error('Transaction update error:', error);
+    showStatus('Ntibyashobotse guhindura transaction: ' + error.message);
+    button.disabled = false;
   }
+}
 
-  function showStatus(message) {
-    status.textContent = message;
-  }
+async function loadAdminDashboard() {
+  adminNav.hidden = true;
+  refresh.disabled = true;
+  content.hidden = true;
 
-  async function loadAdminDashboard() {
-    adminNav.hidden = true;
-    refresh.disabled = true;
-    content.hidden = true;
+  showStatus('Turimo kugenzura uburenganzira bwa Admin...');
 
-    showStatus('Turimo kugenzura uburenganzira bwa Admin...');
+  try {
+    const { data: sessionData, error: sessionError } =
+      await sb.auth.getSession();
 
-    try {
-      const { data: sessionData, error: sessionError } =
-        await sb.auth.getSession();
+    if (sessionError) throw sessionError;
 
-      if (sessionError) throw sessionError;
-
-      if (!sessionData.session) {
-        showStatus('Banza winjire muri konti yawe.');
-        return;
-      }
-
-      const { data: isAdmin, error: adminError } =
-        await sb.rpc('is_wallet_admin');
-
-      if (adminError) throw adminError;
-
-      if (isAdmin !== true) {
-        showStatus('Nta burenganzira bwa Admin ufite.');
-        return;
-      }
-
-      adminNav.hidden = false;
-      content.hidden = false;
-
-      showStatus('Winjiye muri Admin Dashboard neza.');
-      list.textContent = 'Turimo gushaka transactions...';
-
-      const { data, error } =
-        await sb.rpc('admin_get_wallet_transactions');
-
-      if (error) throw error;
-
-      list.replaceChildren();
-
-      if (!data || data.length === 0) {
-        list.textContent = 'Nta transactions ziraboneka.';
-        return;
-      }
-
-      data.forEach((item) => {
-        const card = document.createElement('div');
-
-        card.style.cssText =
-          'padding:12px;margin-top:12px;border:1px solid #ccc;' +
-          'border-radius:10px;overflow-wrap:anywhere;';
-
-        const title = document.createElement('h4');
-        title.textContent =
-          item.transaction_type + ' - ' + item.amount + ' Frw';
-
-        const user = document.createElement('p');
-        user.textContent = 'User ID: ' + item.user_id;
-
-        const state = document.createElement('p');
-        state.textContent = 'Status: ' + item.status;
-
-        const provider = document.createElement('p');
-        provider.textContent =
-          'Provider: ' + (item.provider || 'Ntabwo yashyizweho');
-
-        const date = document.createElement('p');
-        date.textContent =
-          'Itariki: ' +
-          new Date(item.created_at).toLocaleString('rw-RW');
-
-        card.append(title, user, state, provider, date);
-        list.appendChild(card);
-      });
-
-    } catch (error) {
-      console.error('NEXUS ADMIN ERROR:', error);
-      showStatus('Habaye ikibazo: ' + error.message);
-    } finally {
-      refresh.disabled = false;
+    if (!sessionData.session) {
+      showStatus('Banza winjire muri konti yawe.');
+      return;
     }
+
+    const { data: isAdmin, error: adminError } =
+      await sb.rpc('is_wallet_admin');
+
+    if (adminError) throw adminError;
+
+    if (isAdmin !== true) {
+      showStatus('Nta burenganzira bwa Admin ufite.');
+      return;
+    }
+
+    adminNav.hidden = false;
+    content.hidden = false;
+
+    showStatus('Winjiye muri Admin Dashboard neza.');
+    list.textContent = 'Turimo gushaka transactions...';
+
+    const { data, error } =
+      await sb.rpc('admin_get_wallet_transactions');
+
+    if (error) throw error;
+
+    list.replaceChildren();
+
+    if (!data || data.length === 0) {
+      list.textContent = 'Nta transactions ziraboneka.';
+      return;
+    }
+
+    data.forEach((item) => {
+      const card = document.createElement('div');
+
+      card.style.cssText =
+        'padding:12px;margin-top:12px;border:1px solid #ccc;' +
+        'border-radius:10px;overflow-wrap:anywhere;';
+
+      const title = document.createElement('h4');
+      title.textContent =
+        item.transaction_type + ' - ' + item.amount + ' Frw';
+
+      const user = document.createElement('p');
+      user.textContent = 'User ID: ' + item.user_id;
+
+      const state = document.createElement('p');
+      state.textContent = 'Status: ' + item.status;
+
+      const provider = document.createElement('p');
+      provider.textContent =
+        'Provider: ' + (item.provider || 'Ntabwo yashyizweho');
+
+      const date = document.createElement('p');
+      date.textContent =
+        'Itariki: ' +
+        new Date(item.created_at).toLocaleString('rw-RW');
+
+      card.append(title, user, state, provider, date);
+
+      function addActionButton(label, newStatus) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = label;
+        button.style.cssText =
+          'margin:6px 6px 0 0;padding:9px 12px;cursor:pointer;';
+
+        button.addEventListener('click', () => {
+          updateTransaction(item.id, newStatus, button);
+        });
+
+        card.appendChild(button);
+      }
+
+      if (item.status === 'pending') {
+        addActionButton('Emeza', 'approved');
+        addActionButton('Yanga', 'rejected');
+
+      } else if (item.status === 'approved') {
+        addActionButton(
+          'Emeza ko amafaranga yageze / yishyuwe',
+          'completed'
+        );
+        addActionButton('Yanga', 'rejected');
+      }
+
+      list.appendChild(card);
+    });
+
+  } catch (error) {
+    console.error('NEXUS ADMIN ERROR:', error);
+    showStatus('Habaye ikibazo: ' + error.message);
+  } finally {
+    refresh.disabled = false;
   }
+}
 
-  refresh.addEventListener('click', loadAdminDashboard);
+refresh.addEventListener('click', loadAdminDashboard);
 
-  sb.auth.onAuthStateChange(() => {
-    setTimeout(loadAdminDashboard, 0);
-  });
+sb.auth.onAuthStateChange(() => {
+  setTimeout(loadAdminDashboard, 0);
+});
 
-   loadAdminDashboard();
+loadAdminDashboard();
+
 })();
 </script>
 
