@@ -85,6 +85,7 @@
 </section>
 
     
+
 <section class="section" id="wallet">
   <div class="card">
     <h2>👛 NEXUS CAPITAL WALLET</h2>
@@ -98,10 +99,62 @@
       Turimo kugenzura Wallet yawe...
     </p>
 
-    <button class="btn-primary"
-      type="button" id="nca-wallet-refresh">
+    <button class="btn-primary" type="button" id="nca-wallet-refresh">
       Kuvugurura Balance
     </button>
+  </div>
+
+  <div class="card">
+    <h3>📥 Gusaba Deposit</h3>
+
+    <label for="nca-wallet-deposit-amount">Amafaranga (Frw)</label>
+    <input id="nca-wallet-deposit-amount"
+      type="number" min="1" step="1" placeholder="Urugero: 5000">
+
+    <label for="nca-wallet-deposit-provider">Uburyo bwo kwishyura</label>
+    <select id="nca-wallet-deposit-provider">
+      <option value="MTN_MOMO">MTN MoMo</option>
+      <option value="AIRTEL_MONEY">Airtel Money</option>
+      <option value="MANUAL">Manual</option>
+    </select>
+
+    <button class="btn-primary" type="button" id="nca-wallet-deposit">
+      Ohereza Deposit Request
+    </button>
+  </div>
+
+  <div class="card">
+    <h3>📤 Gusaba Withdrawal</h3>
+
+    <label for="nca-wallet-withdraw-amount">Amafaranga (Frw)</label>
+    <input id="nca-wallet-withdraw-amount"
+      type="number" min="1" step="1" placeholder="Urugero: 1000">
+
+    <label for="nca-wallet-withdraw-provider">Uburyo bwo kwakira amafaranga</label>
+    <select id="nca-wallet-withdraw-provider">
+      <option value="MTN_MOMO">MTN MoMo</option>
+      <option value="AIRTEL_MONEY">Airtel Money</option>
+      <option value="MANUAL">Manual</option>
+    </select>
+
+    <label for="nca-wallet-phone">Nimero ya telefone</label>
+    <input id="nca-wallet-phone" type="tel"
+      placeholder="078XXXXXXX">
+
+    <button class="btn-primary" type="button" id="nca-wallet-withdraw">
+      Ohereza Withdrawal Request
+    </button>
+  </div>
+
+  <p id="nca-wallet-request-status" class="notice">
+    Nta request irakorwa.
+  </p>
+
+  <div class="card">
+    <h3>📋 Amateka ya Wallet</h3>
+    <div id="nca-wallet-history">
+      Nta mateka arahari.
+    </div>
   </div>
 </section>
 
