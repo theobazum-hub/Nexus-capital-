@@ -1106,6 +1106,90 @@ panel.textContent = '';
 
   refreshButton.addEventListener('click', loadWalletBalance);
 
+  const depositButton = document.getElementById('nca-wallet-deposit');
+  const withdrawButton = document.getElementById('nca-wallet-withdraw');
+  const requestStatus = document.getElementById('nca-wallet-request-status');
+
+  async function submitWalletRequest(type) {
+    const isDeposit = type === 'deposit';
+
+    const amountInput = document.getElementById(
+      isDeposit ? 'nca-wallet-deposit-amount' : 'nca-wallet-withdraw-amount'
+    );
+
+    const providerInput = document.getElementById(
+      isDeposit ? 'nca-wallet-deposit-provider' : 'nca-wallet-withdraw-provider'
+    );
+
+    const amount = Number(amountInput.value);
+    const provider = providerInput.value;
+
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      requestStatus.textContent =
+        'Andika amafaranga arengeje zero, atari decimal.';
+      return;
+    }
+
+    if (type === 'withdrawal') {
+      const phone = document.getElementById('nca-wallet-phone').value.trim();
+
+      if (!/^07[2389]\d{7}$/.test(phone)) {
+        requestStatus.textContent =
+          'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
+        return;
+      }
+    }
+
+    const button = isDeposit ? depositButton : withdrawButton;
+    button.disabled = true;
+    requestStatus.textContent = 'Turimo kohereza request...';
+
+    try {
+      const { data: sessionData, error: sessionError } =
+        await sb.auth.getSession();
+
+      if (sessionError) throw sessionError;
+
+      if (!sessionData.session) {
+        throw new Error('Banza winjire muri konti yawe.');
+      }
+
+      const { data, error } = await sb.rpc(
+        'request_wallet_transaction',
+        {
+          p_amount: amount,
+          p_transaction_type: type,
+          p_provider: provider
+        }
+      );
+
+      if (error) throw error;
+
+      requestStatus.textContent =
+        'Request yawe yakiriwe neza. ID: ' + data +
+        '. Itegereje kwemezwa na Admin.';
+
+      amountInput.value = '';
+
+      await loadWalletBalance();
+
+    } catch (error) {
+      console.error('Wallet request error:', error);
+      requestStatus.textContent =
+        'Request ntiyoherejwe: ' + error.message;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+  depositButton.addEventListener('click', () => {
+    submitWalletRequest('deposit');
+  });
+
+  withdrawButton.addEventListener('click', () => {
+    submitWalletRequest('withdrawal');
+  });
+
   sb.auth.onAuthStateChange((event, session) => {
     if (event === 'SIGNED_IN' ||
         event === 'SIGNED_OUT' ||
