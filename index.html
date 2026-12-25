@@ -1451,15 +1451,28 @@ async function loadAdminDashboard() {
       state.textContent = 'Status: ' + item.status;
 
       const provider = document.createElement('p');
-      provider.textContent =
-        'Provider: ' + (item.provider || 'Ntabwo yashyizweho');
+provider.textContent =
+  'Provider: ' + (item.provider || 'Ntabwo yashyizweho');
 
-      const date = document.createElement('p');
+const paymentPhone = document.createElement('p');
+paymentPhone.textContent =
+  item.transaction_type === 'withdrawal'
+    ? 'Nimero yo kwishyurwaho: ' +
+      (item.payment_phone || 'Nta nimero yatanzwe')
+    : '';
+
+const date = document.createElement('p');
       date.textContent =
         'Itariki: ' +
         new Date(item.created_at).toLocaleString('rw-RW');
 
-      card.append(title, user, state, provider, date);
+      card.append(title, user, state, provider);
+
+if (item.transaction_type === 'withdrawal') {
+  card.appendChild(paymentPhone);
+}
+
+card.appendChild(date);
 
       function addActionButton(label, newStatus) {
         const button = document.createElement('button');
