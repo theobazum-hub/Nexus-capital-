@@ -1244,15 +1244,16 @@ async function submitWalletRequest(type) {
     return;
   }
 
-  if (type === 'withdrawal') {
-    const phone = document.getElementById('nca-wallet-phone');
+  const phoneInput = document.getElementById('nca-wallet-phone');
+const phoneNumber = phoneInput ? phoneInput.value.trim() : '';
 
-    if (!phone || !/^07[2389]\d{7}$/.test(phone.value.trim())) {
-      requestStatus.textContent =
-        'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
-      return;
-    }
+if (type === 'withdrawal') {
+  if (!/^07[2389]\d{7}$/.test(phoneNumber)) {
+    requestStatus.textContent =
+      'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
+    return;
   }
+}
 
   const button = isDeposit ? depositButton : withdrawButton;
 
@@ -1274,11 +1275,11 @@ async function submitWalletRequest(type) {
     const { data, error } = await sb.rpc(
       'request_wallet_transaction',
       {
-        p_amount: amount,
-        p_transaction_type: type,
-        p_provider: provider
-      }
-    );
+  p_amount: amount,
+  p_transaction_type: type,
+  p_provider: provider,
+  p_payment_phone: isDeposit ? null : phoneNumber
+}
 
     if (error) throw error;
 
