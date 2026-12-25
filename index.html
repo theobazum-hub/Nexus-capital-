@@ -1273,23 +1273,28 @@ if (type === 'withdrawal') {
     }
 
     const { data, error } = await sb.rpc(
-      'request_wallet_transaction',
-      {
-  p_amount: amount,
-  p_transaction_type: type,
-  p_provider: provider,
-  p_payment_phone: isDeposit ? null : phoneNumber
+  'request_wallet_transaction',
+  {
+    p_amount: amount,
+    p_transaction_type: type,
+    p_provider: provider,
+    p_payment_phone: isDeposit ? null : phoneNumber
+  }
+);
+
+if (error) throw error;
+
+requestStatus.textContent =
+  'Request yawe yakiriwe neza. ID: ' + data +
+  '. Itegereje kwemezwa na Admin.';
+
+amountInput.value = '';
+
+if (!isDeposit && phoneInput) {
+  phoneInput.value = '';
 }
 
-    if (error) throw error;
-
-    requestStatus.textContent =
-      'Request yawe yakiriwe neza. ID: ' + data +
-      '. Itegereje kwemezwa na Admin.';
-
-    amountInput.value = '';
-
-    await refreshWallet();
+await refreshWallet();
 
   } catch (error) {
     console.error('Wallet request error:', error);
