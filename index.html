@@ -1221,7 +1221,7 @@ const requestStatus =
 async function submitWalletRequest(type) {
   const isDeposit = type === 'deposit';
 
-  const amountInput = document.getElementById(
+   const amountInput = document.getElementById(
     isDeposit
       ? 'nca-wallet-deposit-amount'
       : 'nca-wallet-withdraw-amount'
@@ -1245,15 +1245,15 @@ async function submitWalletRequest(type) {
   }
 
   const phoneInput = document.getElementById('nca-wallet-phone');
-const phoneNumber = phoneInput ? phoneInput.value.trim() : '';
+  const phoneNumber = phoneInput ? phoneInput.value.trim() : '';
 
-if (type === 'withdrawal') {
-  if (!/^07[2389]\d{7}$/.test(phoneNumber)) {
-    requestStatus.textContent =
-      'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
-    return;
+  if (type === 'withdrawal') {
+    if (!/^07[2389]\d{7}$/.test(phoneNumber)) {
+      requestStatus.textContent =
+        'Andika nimero ya telefone yo mu Rwanda itangira na 07.';
+      return;
+    }
   }
-}
 
   const button = isDeposit ? depositButton : withdrawButton;
 
